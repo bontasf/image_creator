@@ -20,6 +20,7 @@ CC = gcc
 CFLAGS = \
 	-std=c17 \
 	-MMD \
+	-MP \
 	-Wall \
 	-Wextra \
 	-Wpedantic
