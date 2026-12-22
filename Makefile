@@ -18,6 +18,10 @@
 .POSIX:
 .PHONY: build clean
 
+COMPILER ?= llvm
+
+include toolchain/$(COMPILER).mk
+
 INCLUDE_DIRS = -Isources/write_image \
 			   -Isources/guid_provider \
 			   -Isources/fat32_system_format
@@ -27,33 +31,28 @@ SOURCES = sources/main.c \
 		  sources/guid_provider/guid_provider.c \
 		  sources/fat32_system_format/fat32_system_format.c
 
-OBJS = $(SOURCES:.c=.o)
-DEPENDENCIES = $(SOURCES:.c=.d)
+OUTPUT_DIRECTORY = out/$(COMPILER)
+
+OBJECTS = $(patsubst %.c,$(OUTPUT_DIRECTORY)/%.o,$(subst ../,shared/,$(SOURCES)))
+DEPENDENCIES = $(OBJECTS:.o=.d)
 
 BUILD_TARGET = image_creator
+LINK_TARGET = $(OUTPUT_DIRECTORY)/$(BUILD_TARGET)
 
-CC = clang
+build: $(LINK_TARGET)
+	mkdir -p build
+	cp $(LINK_TARGET) build/$(BUILD_TARGET)
 
-LDFLAGS = 
+$(LINK_TARGET): $(OBJECTS)
+	$(LD) $(LDFLAGS) -o $@ $(OBJECTS)
 
-CFLAGS = \
-	-std=c17 \
-	-Wall \
-	-Wextra \
-	-Wpedantic
+$(OBJECTS): toolchain/$(COMPILER).mk
 
-build: $(BUILD_TARGET)
-
-$(BUILD_TARGET): $(OBJS)
-	$(CC) $(LDFLAGS) -o $@ $(OBJS)
-	rm -rf build
-	mkdir build
-	mv $(BUILD_TARGET) build/$(BUILD_TARGET)
-
-%.o: %.c
+$(OUTPUT_DIRECTORY)/%.o: %.c
+	mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(INCLUDE_DIRS) -c $< -o $@
 
--include $(DEPENDS)
+-include $(DEPENDENCIES)
 
 clean:
-	rm -rf build $(BUILD_TARGET) $(OBJS) $(DEPENDENCIES)
+	rm -rf build out
